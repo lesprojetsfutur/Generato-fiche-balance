@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Documents GBP - Utilisation des Balances</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .form-section {
+            margin-bottom: 40px;
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 12px;
+            border-left: 5px solid #3498db;
+        }
+
+        .form-section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-section h2::before {
+            content: "⚖️";
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+
+        .balance-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .balance-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border: 1px solid #e0e0e0;
+            transition: transform 0.3s ease;
+        }
+
+        .balance-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .balance-card h3 {
+            color: #e74c3c;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            text-align: center;
+            padding: 10px;
+            background: #fff5f5;
+            border-radius: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .recommendations {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .recommendations h3 {
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+
+        .recommendation-item {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .recommendation-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .recommendation-item strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 1.1em;
+        }
+
+        .generate-btn {
+            background: linear-gradient(135deg, #00b894 0%, #00a085 100%);
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: block;
+            margin: 30px auto 0;
+            box-shadow: 0 5px 15px rgba(0,184,148,0.3);
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,184,148,0.4);
+        }
+
+        .generate-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .info-panel {
+            background: linear-gradient(135deg, #fdcb6e 0%, #e17055 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .info-panel h3 {
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+
+        .info-item {
+            background: rgba(255,255,255,0.1);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .preview-section {
+            background: #f1f3f4;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 30px;
+        }
+
+        .preview-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .preview-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            min-height: 200px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .balance-specs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .spec-item {
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .balance-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .container {
+                margin: 10px;
+                border-radius: 8px;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Générateur GBP</h1>
+            <p>Utilisation des Balances selon les Bonnes Pratiques</p>
+        </div>
+
+        <div class="content">
+            <div class="info-panel">
+                <h3>ℹ️ Informations Importantes</h3>
+                <div class="info-item">
+                    <strong>Formulaire Thérapeutique Magistral (FTM) :</strong> Impose le recours à une trituration ou solution concentrée pour moins de 100 mg de principe actif
+                </div>
+                <div class="info-item">
+                    <strong>Classes de précision :</strong> Classe I (spéciale), Classe II (fine), Classe III (moyenne), Classe IV (ordinaire)
+                </div>
+                <div class="info-item">
+                    <strong>Vérification périodique :</strong> Obligatoire tous les 4 ans par un organisme d'inspection agréé
+                </div>
+            </div>
+
+            <div class="balance-grid">
+                <div class="balance-card">
+                    <h3>⚖️ BALANCE N°1</h3>
+                    <div class="form-group">
+                        <label for="balance1_brand">Marque et modèle :</label>
+                        <input type="text" id="balance1_brand" placeholder="ex: SARTORIUS L2200P">
+                    </div>
+                    <div class="form-group">
+                        <label for="balance1_serial">Numéro de série :</label>
+                        <input type="text" id="balance1_serial" placeholder="ex: 30710021">
+                    </div>
+                    <div class="balance-specs">
+                        <div class="form-group">
+                            <label for="balance1_max">MAX :</label>
+                            <input type="text" id="balance1_max" placeholder="ex: 2220g">
+                        </div>
+                        <div class="form-group">
+                            <label for="balance1_e">e= :</label>
+                            <select id="balance1_e">
+                                <option value="">Sélectionner</option>
+                                <option value="1mg">1 mg</option>
+                                <option value="10mg">10 mg</option>
+                                <option value="100mg">100 mg</option>
+                                <option value="1g">1 g</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="balance1_d">d= :</label>
+                            <select id="balance1_d">
+                                <option value="">Sélectionner</option>
+                                <option value="0.01mg">0.01 mg</option>
+                                <option value="0.1mg">0.1 mg</option>
+                                <option value="1mg">1 mg</option>
+                                <option value="10mg">10 mg</option>
+                                <option value="100mg">100 mg</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="balance1_min">MIN :</label>
+                            <input type="text" id="balance1_min" placeholder="ex: 5g">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="balance1_ref_weight">Poids référence :</label>
+                        <input type="text" id="balance1_ref_weight" placeholder="ex: 500g">
+                    </div>
+                    <div class="form-group">
+                        <label for="balance1_limits">Limite acceptée :</label>
+                        <input type="text" id="balance1_limits" placeholder="ex: 499.900g - 500.100g">
+                    </div>
+                </div>
+
+                <div class="balance-card">
+                    <h3>⚖️ BALANCE N°2</h3>
+                    <div class="form-group">
+                        <label for="balance2_brand">Marque et modèle :</label>
+                        <input type="text" id="balance2_brand" placeholder="ex: METTLER TOLEDO PB303-S/MPH">
+                    </div>
+                    <div class="form-group">
+                        <label for="balance2_serial">Numéro de série :</label>
+                        <input type="text" id="balance2_serial" placeholder="ex: B304567890">
+                    </div>
+                    <div class="balance-specs">
+                        <div class="form-group">
+                            <label for="balance2_max">MAX :</label>
+                            <input type="text" id="balance2_max" placeholder="ex: 310g">
+                        </div>
+                        <div class="form-group">
+                            <label for="balance2_e">e= :</label>
+                            <select id="balance2_e">
+                                <option value="">Sélectionner</option>
+                                <option value="1mg">1 mg</option>
+                                <option value="10mg">10 mg</option>
+                                <option value="100mg">100 mg</option>
+                                <option value="1g">1 g</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="balance2_d">d= :</label>
+                            <select id="balance2_d">
+                                <option value="">Sélectionner</option>
+                                <option value="0.01mg">0.01 mg</option>
+                                <option value="0.1mg">0.1 mg</option>
+                                <option value="1mg">1 mg</option>
+                                <option value="10mg">10 mg</option>
+                                <option value="100mg">100 mg</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="balance2_min">MIN :</label>
+                            <input type="text" id="balance2_min" placeholder="ex: 20mg">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="balance2_ref_weight">Poids référence :</label>
+                        <input type="text" id="balance2_ref_weight" placeholder="ex: 50g">
+                    </div>
+                    <div class="form-group">
+                        <label for="balance2_limits">Limite acceptée :</label>
+                        <input type="text" id="balance2_limits" placeholder="ex: 49.990g - 50.010g">
+                    </div>
+                </div>
+            </div>
+
+            <div class="recommendations">
+                <h3>📋 Recommandations Automatiques</h3>
+                <div id="recommendations-content">
+                    <div class="recommendation-item">
+                        <strong>Sélectionnez les caractéristiques de vos balances pour obtenir des recommandations personnalisées</strong>
+                        Les recommandations seront générées automatiquement selon les Bonnes Pratiques Pharmaceutiques et le Formulaire Thérapeutique Magistral.
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-section">
+                <h3>👁️ Aperçu du Document</h3>
+                <div class="preview-content" id="preview-content">
+                    Remplissez les informations ci-dessus pour voir l'aperçu du document...
+                </div>
+            </div>
+
+            <button class="generate-btn" onclick="generatePDF()">
+                📄 Générer le Document PDF
+            </button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Génération du document en cours...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Données de référence pour les recommandations
+        const balanceRecommendations = {
+            '1mg': {
+                class: 'I',
+                minWeight: '1 mg',
+                use: 'Balance analytique - Pesées de très haute précision',
+                precautions: 'Enceinte de protection obligatoire, calibration quotidienne'
+            },
+            '10mg': {
+                class: 'I ou II',
+                minWeight: '100 mg',
+                use: 'Balance de précision fine - Adaptée pour préparations magistrales',
+                precautions: 'Enceinte de protection recommandée, vérification hebdomadaire'
+            },
+            '100mg': {
+                class: 'II',
+                minWeight: '1 g',
+                use: 'Balance de précision - Pesées courantes en officine',
+                precautions: 'Vérification hebdomadaire avec masse étalon'
+            },
+            '1g': {
+                class: 'II',
+                minWeight: '5 g',
+                use: 'Balance de précision - Grandes quantités uniquement',
+                precautions: 'Non adaptée pour les petites quantités (<5g)'
+            }
+        };
+
+        // Écouteurs d'événements pour la mise à jour automatique
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputs = document.querySelectorAll('input, select');
+            inputs.forEach(input => {
+                input.addEventListener('input', updateRecommendations);
+                input.addEventListener('change', updateRecommendations);
+            });
+        });
+
+        function updateRecommendations() {
+            const balance1_e = document.getElementById('balance1_e').value;
+            const balance2_e = document.getElementById('balance2_e').value;
+            
+            let recommendationsHTML = '';
+            
+            if (balance1_e || balance2_e) {
+                recommendationsHTML = '<div class="recommendation-item"><strong>Recommandations basées sur vos balances :</strong></div>';
+                
+                if (balance1_e && balanceRecommendations[balance1_e]) {
+                    const rec1 = balanceRecommendations[balance1_e];
+                    recommendationsHTML += `
+                        <div class="recommendation-item">
+                            <strong>Balance N°1 (e=${balance1_e}) :</strong>
+                            Classe ${rec1.class} - ${rec1.use}. Pesée minimale recommandée : ${rec1.minWeight}. ${rec1.precautions}
+                        </div>
+                    `;
+                }
+                
+                if (balance2_e && balanceRecommendations[balance2_e]) {
+                    const rec2 = balanceRecommendations[balance2_e];
+                    recommendationsHTML += `
+                        <div class="recommendation-item">
+                            <strong>Balance N°2 (e=${balance2_e}) :</strong>
+                            Classe ${rec2.class} - ${rec2.use}. Pesée minimale recommandée : ${rec2.minWeight}. ${rec2.precautions}
+                        </div>
+                    `;
+                }
+                
+                // Recommandations générales selon FTM
+                recommendationsHTML += `
+                    <div class="recommendation-item">
+                        <strong>Selon le FTM :</strong>
+                        Pour des mesures de 5g à 2220g, utiliser la BALANCE N°1<br>
+                        Pour des mesures de 100 mg à 5g, utiliser la BALANCE N°2<br>
+                        Pour des mesures < 100 mg, le FTM impose le recours à une trituration
+                    </div>
+                `;
+            } else {
+                recommendationsHTML = `
+                    <div class="recommendation-item">
+                        <strong>Sélectionnez les échelons de vérification (e) pour obtenir des recommandations personnalisées</strong>
+                        Les recommandations seront générées selon les Bonnes Pratiques Pharmaceutiques et le FTM.
+                    </div>
+                `;
+            }
+            
+            document.getElementById('recommendations-content').innerHTML = recommendationsHTML;
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const balance1_brand = document.getElementById('balance1_brand').value || '[Marque Balance 1]';
+            const balance1_serial = document.getElementById('balance1_serial').value || '[Série 1]';
+            const balance1_max = document.getElementById('balance1_max').value || '[MAX 1]';
+            const balance1_e = document.getElementById('balance1_e').value || '[e1]';
+            const balance1_d = document.getElementById('balance1_d').value || '[d1]';
+            const balance1_min = document.getElementById('balance1_min').value || '[MIN 1]';
+            const balance1_ref_weight = document.getElementById('balance1_ref_weight').value || '[Ref 1]';
+            const balance1_limits = document.getElementById('balance1_limits').value || '[Limites 1]';
+
+            const balance2_brand = document.getElementById('balance2_brand').value || '[Marque Balance 2]';
+            const balance2_serial = document.getElementById('balance2_serial').value || '[Série 2]';
+            const balance2_max = document.getElementById('balance2_max').value || '[MAX 2]';
+            const balance2_e = document.getElementById('balance2_e').value || '[e2]';
+            const balance2_d = document.getElementById('balance2_d').value || '[d2]';
+            const balance2_min = document.getElementById('balance2_min').value || '[MIN 2]';
+            const balance2_ref_weight = document.getElementById('balance2_ref_weight').value || '[Ref 2]';
+            const balance2_limits = document.getElementById('balance2_limits').value || '[Limites 2]';
+
+            const previewHTML = `
+                <strong>UTILISATION DES BALANCES SELON GBP</strong>
+                <br><br>
+                <strong>BALANCE N°1 :</strong><br>
+                ${balance1_brand} numéro de série ${balance1_serial}<br>
+                MAX : ${balance1_max}  e=${balance1_e}  d=${balance1_d}<br>
+                MIN : ${balance1_min}<br>
+                Poids référence : ${balance1_ref_weight}<br>
+                Limite acceptée : ${balance1_limits}<br>
+                <br>
+                <strong>BALANCE N°2 :</strong><br>
+                ${balance2_brand}<br>
+                MAX : ${balance2_max}  e=${balance2_e}  d=${balance2_d}<br>
+                MIN : ${balance2_min}<br>
+                Poids référence : ${balance2_ref_weight}<br>
+                Limite acceptée : ${balance2_limits}<br>
+                <br>
+                <strong>QUELLE BALANCE POUR QUELLE PESÉE ?</strong><br>
+                <br>
+                Pour des mesures de 5g à 2220g, utiliser la BALANCE N°1<br>
+                Pour des mesures de 100 mg à 5g, utiliser la BALANCE N°2<br>
+                Pour des mesures < 100 mg, le FTM impose le recours à une trituration
+            `;
+
+            document.getElementById('preview-content').innerHTML = previewHTML;
+        }
+
+        function generatePDF() {
+            const loading = document.getElementById('loading');
+            loading.classList.add('show');
+
+            setTimeout(() => {
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+
+                    // Configuration de la police
+                    doc.setFont("helvetica");
+
+                    // Titre principal
+                    doc.setFontSize(18);
+                    doc.setFont("helvetica", "bold");
+                    doc.text("UTILISATION DES BALANCES SELON GBP", 105, 30, { align: "center" });
+
+                    // Ligne de séparation
+                    doc.setLineWidth(0.5);
+                    doc.line(20, 40, 190, 40);
+
+                    // Récupération des données
+                    const balance1_brand = document.getElementById('balance1_brand').value || 'SARTORIUS L2200P';
+                    const balance1_serial = document.getElementById('balance1_serial').value || '30710021';
+                    const balance1_max = document.getElementById('balance1_max').value || '2220g';
+                    const balance1_e = document.getElementById('balance1_e').value || '1';
+                    const balance1_d = document.getElementById('balance1_d').value || '0.01';
+                    const balance1_min = document.getElementById('balance1_min').value || '5g';
+                    const balance1_ref_weight = document.getElementById('balance1_ref_weight').value || '500g';
+                    const balance1_limits = document.getElementById('balance1_limits').value || '499.900g - 500.100g';
+
+                    const balance2_brand = document.getElementById('balance2_brand').value || 'METTLER TOLEDO PB303-S/MPH';
+                    const balance2_serial = document.getElementById('balance2_serial').value || '';
+                    const balance2_max = document.getElementById('balance2_max').value || '310g';
+                    const balance2_e = document.getElementById('balance2_e').value || '10mg';
+                    const balance2_d = document.getElementById('balance2_d').value || '1mg';
+                    const balance2_min = document.getElementById('balance2_min').value || '20mg';
+                    const balance2_ref_weight = document.getElementById('balance2_ref_weight').value || '50g';
+                    const balance2_limits = document.getElementById('balance2_limits').value || '49.990g - 50.010g';
+
+                    // Section Balance N°1
+                    let y = 60;
+                    
+                    // Rectangle pour Balance N°1
+                    doc.rect(20, y-5, 80, 50);
+                    
+                    doc.setFontSize(14);
+                    doc.setFont("helvetica", "bold");
+                    doc.setTextColor(255, 0, 0);
+                    doc.text("BALANCE N°1 :", 25, y+5);
+                    
+                    doc.setFontSize(10);
+                    doc.setFont("helvetica", "normal");
+                    doc.setTextColor(0, 0, 0);
+                    doc.text(`${balance1_brand} numéro de série ${balance1_serial}`, 25, y+12);
+                    doc.text(`MAX : ${balance1_max}  e=${balance1_e}  d=${balance1_d}`, 25, y+18);
+                    doc.text(`MIN : ${balance1_min}`, 25, y+24);
+                    doc.text(`Poids référence : ${balance1_ref_weight}`, 25, y+30);
+                    doc.text(`Limite acceptée : ${balance1_limits}`, 25, y+36);
+
+                    // Rectangle pour Balance N°2
+                    doc.rect(110, y-5, 80, 50);
+                    
+                    doc.setFontSize(14);
+                    doc.setFont("helvetica", "bold");
+                    doc.setTextColor(255, 0, 0);
+                    doc.text("BALANCE N°2 :", 115, y+5);
+                    
+                    doc.setFontSize(10);
+                    doc.setFont("helvetica", "normal");
+                    doc.setTextColor(0, 0, 0);
+                    doc.text(`${balance2_brand}`, 115, y+12);
+                    if (balance2_serial) {
+                        doc.text(`Série : ${balance2_serial}`, 115, y+18);
+                        doc.text(`MAX : ${balance2_max}  e=${balance2_e}  d=${balance2_d}`, 115, y+24);
+                        doc.text(`MIN : ${balance2_min}`, 115, y+30);
+                        doc.text(`Poids référence : ${balance2_ref_weight}`, 115, y+36);
+                        doc.text(`Limite acceptée : ${balance2_limits}`, 115, y+42);
+                    } else {
+                        doc.text(`MAX : ${balance2_max}  e=${balance2_e}  d=${balance2_d}`, 115, y+18);
+                        doc.text(`MIN : ${balance2_min}`, 115, y+24);
+                        doc.text(`Poids référence : ${balance2_ref_weight}`, 115, y+30);
+                        doc.text(`Limite acceptée : ${balance2_limits}`, 115, y+36);
+                    }
+
+                    // Section recommandations
+                    y = 130;
+                    doc.setFontSize(16);
+                    doc.setFont("helvetica", "bold");
+                    doc.setTextColor(0, 0, 0);
+                    doc.text("QUELLE BALANCE POUR QUELLE PESÉE ?", 105, y, { align: "center" });
+
+                    y += 20;
+                    doc.setFontSize(12);
+                    doc.setFont("helvetica", "bold");
+                    doc.text("Pour des mesures de 5g à 2220g, utiliser la BALANCE N°1", 20, y);
+                    
+                    y += 10;
+                    doc.text("Pour des mesures de 100 mg à 5g, utiliser la BALANCE N°2", 20, y);
+                    
+                    y += 10;
+                    doc.text("Pour des mesures < 100 mg, le FTM impose le recours à une trituration", 20, y);
+
+                    // Section informations complémentaires
+                    y += 25;
+                    doc.setFontSize(11);
+                    doc.setFont("helvetica", "bold");
+                    doc.text("Informations réglementaires :", 20, y);
+                    
+                    y += 8;
+                    doc.setFontSize(9);
+                    doc.setFont("helvetica", "normal");
+                    doc.text("• Le Formulaire Thérapeutique Magistral (FTM) impose une trituration pour < 100 mg de PA", 20, y);
+                    y += 6;
+                    doc.text("• Vérification périodique obligatoire tous les 4 ans par organisme agréé", 20, y);
+                    y += 6;
+                    doc.text("• Contrôle hebdomadaire recommandé avec masse étalon certifiée", 20, y);
+                    y += 6;
+                    doc.text("• Calibration interne quotidienne pour balances de classe I et II", 20, y);
+
+                    // Recommandations spécifiques selon les balances
+                    if (balance1_e && balanceRecommendations[balance1_e]) {
+                        y += 10;
+                        doc.setFont("helvetica", "bold");
+                        doc.text("Recommandations spécifiques Balance N°1 :", 20, y);
+                        y += 6;
+                        doc.setFont("helvetica", "normal");
+                        const rec1 = balanceRecommendations[balance1_e];
+                        doc.text(`• Classe ${rec1.class} - ${rec1.use}`, 20, y);
+                        y += 6;
+                        doc.text(`• ${rec1.precautions}`, 20, y);
+                    }
+
+                    if (balance2_e && balanceRecommendations[balance2_e]) {
+                        y += 8;
+                        doc.setFont("helvetica", "bold");
+                        doc.text("Recommandations spécifiques Balance N°2 :", 20, y);
+                        y += 6;
+                        doc.setFont("helvetica", "normal");
+                        const rec2 = balanceRecommendations[balance2_e];
+                        doc.text(`• Classe ${rec2.class} - ${rec2.use}`, 20, y);
+                        y += 6;
+                        doc.text(`• ${rec2.precautions}`, 20, y);
+                    }
+
+                    // Pied de page
+                    doc.setFontSize(8);
+                    doc.setTextColor(100, 100, 100);
+                    doc.text(`Document généré le ${new Date().toLocaleDateString('fr-FR')}`, 20, 280);
+                    doc.text("Conforme aux Bonnes Pratiques Pharmaceutiques (GBP)", 20, 285);
+
+                    // Téléchargement
+                    doc.save(`Utilisation_Balances_GBP_${new Date().toISOString().split('T')[0]}.pdf`);
+
+                } catch (error) {
+                    console.error('Erreur lors de la génération du PDF:', error);
+                    alert('Erreur lors de la génération du PDF. Veuillez vérifier vos données.');
+                } finally {
+                    loading.classList.remove('show');
+                }
+            }, 500);
+        }
+
+        // Initialisation
+        updateRecommendations();
+    </script>
+</body>
+</html>
